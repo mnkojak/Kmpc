@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1d5c2e">
+<title>كوجك ماركت | فاحص الأسعار</title>
+<link rel="icon" href="logo-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-900: #123d1f;
+    --green-800: #1d5c2e;
+    --green-700: #22703a;
+    --green-600: #3a9142;
+    --green-100: #e6f1e4;
+    --green-50:  #f3f8f1;
+    --ink: #17261b;
+    --muted: #6b7a6e;
+    --amber: #e8a317;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--green-900);
+    font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+    color: var(--ink);
+    -webkit-user-select: none; user-select: none;
+    cursor: none;
+  }
+  .num { font-family: 'Montserrat', 'Arial', sans-serif; direction: ltr; unicode-bidi: isolate; font-variant-numeric: lining-nums tabular-nums; }
+
+  /* Stage: sized + rotated by JS. 1rem = 1% of stage width */
+  #stage {
+    position: absolute; left: 0; top: 0;
+    transform-origin: 0 0;
+    background: var(--green-50);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  #frame {
+    position: relative;
+    width: 100%; max-width: 100rem; height: 100%;
+    margin: 0 auto;
+    display: flex; flex-direction: column;
+  }
+
+  /* subtle brand watermark */
+  .watermark {
+    position: absolute; z-index: 0; pointer-events: none;
+    width: 110rem; left: -30rem; bottom: 18rem;
+    opacity: .045;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    position: relative; z-index: 2;
+    background: var(--white);
+    padding: 6rem 6rem 5rem;
+    display: flex; flex-direction: column; align-items: center;
+    border-bottom-left-radius: 10rem; border-bottom-right-radius: 10rem;
+    box-shadow: 0 1.2rem 4rem rgba(18, 61, 31, .10);
+  }
+  header img { width: 70rem; height: auto; display: block; }
+  .store-sub {
+    margin-top: 2.6rem;
+    display: flex; align-items: center; gap: 1.6rem;
+    font-size: 3.4rem; font-weight: 800; color: var(--green-800);
+  }
+  .store-sub::before, .store-sub::after {
+    content: ''; width: 7rem; height: .5rem; border-radius: 1rem;
+    background: linear-gradient(90deg, transparent, var(--green-600));
+  }
+  .store-sub::after { transform: scaleX(-1); }
+
+  /* ---------- Main ---------- */
+  main { position: relative; z-index: 1; flex: 1; display: flex; align-items: center; justify-content: center; padding: 5rem 6rem; }
+  .view { position: absolute; top: 5rem; right: 6rem; bottom: 5rem; left: 6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+          opacity: 0; transform: translateY(4rem) scale(.98); transition: opacity .45s ease, transform .55s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+  .view.show { opacity: 1; transform: none; }
+
+  /* Idle */
+  .scan-art { position: relative; width: 56rem; height: 40rem; margin-bottom: 6rem; }
+  .scan-card {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    background: var(--white); border-radius: 5rem;
+    box-shadow: 0 3rem 8rem rgba(18, 61, 31, .16);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .bars { display: flex; align-items: stretch; height: 22rem; }
+  .bars i { display: block; margin: 0 .4rem; background: var(--ink); border-radius: .3rem; }
+  .laser {
+    position: absolute; left: 4rem; right: 4rem; height: .9rem; border-radius: 1rem;
+    background: #ff3b3b; box-shadow: 0 0 2.4rem 1rem rgba(255, 59, 59, .45);
+    animation: sweep 2.4s ease-in-out infinite;
+  }
+  @keyframes sweep { 0%,100% { top: 7rem; } 50% { top: 32rem; } }
+  .corner { position: absolute; width: 9rem; height: 9rem; border: 1.4rem solid var(--green-600); }
+  .corner.tl { top: -2.4rem; left: -2.4rem; border-right: 0; border-bottom: 0; border-top-left-radius: 5.5rem; }
+  .corner.tr { top: -2.4rem; right: -2.4rem; border-left: 0; border-bottom: 0; border-top-right-radius: 5.5rem; }
+  .corner.bl { bottom: -2.4rem; left: -2.4rem; border-right: 0; border-top: 0; border-bottom-left-radius: 5.5rem; }
+  .corner.br { bottom: -2.4rem; right: -2.4rem; border-left: 0; border-top: 0; border-bottom-right-radius: 5.5rem; }
+  .idle-title { font-size: 8.6rem; font-weight: 900; color: var(--green-800); line-height: 1.25; }
+  .idle-text { margin-top: 2.4rem; font-size: 4.6rem; font-weight: 700; color: var(--muted); line-height: 1.4; }
+  .pulse-hint { margin-top: 6rem; display: flex; }
+  .pulse-hint span { margin: 0 .8rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--green-600); animation: dot 1.4s infinite ease-in-out; }
+  .pulse-hint span:nth-child(2) { animation-delay: .2s; }
+  .pulse-hint span:nth-child(3) { animation-delay: .4s; }
+  @keyframes dot { 0%,100% { opacity: .2; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
+
+  /* Result */
+  .result-card {
+    width: 100%;
+    background: var(--white);
+    border-radius: 6rem;
+    box-shadow: 0 4rem 10rem rgba(18, 61, 31, .18);
+    padding: 7rem 6rem 0;
+    overflow: hidden;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 1.4rem;
+    background: var(--green-100); color: var(--green-800);
+    font-size: 3.4rem; font-weight: 800;
+    padding: 1.2rem 3.6rem; border-radius: 10rem;
+  }
+  .chip svg { width: 3.8rem; height: 3.8rem; }
+  .p-name-wrap { width: 100%; height: 33rem; display: flex; align-items: center; justify-content: center; margin: 3rem 0 2rem; }
+  .p-name { font-size: 8rem; font-weight: 900; line-height: 1.32; color: var(--ink); word-break: break-word; }
+  .price-box {
+    width: 100%;
+    background: linear-gradient(160deg, var(--green-700), var(--green-900));
+    border-radius: 5rem;
+    padding: 5.5rem 4rem 5rem;
+    color: var(--white);
+    position: relative; overflow: hidden;
+  }
+  .price-box::after {
+    content: ''; position: absolute; width: 50rem; height: 50rem; border-radius: 50%;
+    right: -18rem; top: -26rem; background: rgba(255,255,255,.07);
+  }
+  .price-label { font-size: 3.6rem; font-weight: 700; opacity: .85; }
+  .price-row { display: flex; align-items: baseline; justify-content: center; gap: 2.6rem; margin-top: 1rem; position: relative; z-index: 1; }
+  .price { font-size: 19rem; font-weight: 900; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
+  .currency { font-size: 6rem; font-weight: 800; white-space: nowrap; }
+  .old-price { margin-top: 2.6rem; font-size: 3.8rem; font-weight: 700; opacity: .9; position: relative; z-index: 1; }
+  .old-price .num { font-weight: 800; }
+  .barcode-line { margin: 4rem 0 4.4rem; font-size: 3.4rem; color: var(--muted); font-weight: 700; letter-spacing: .3em; }
+  .timer { width: calc(100% + 12rem); height: 1.4rem; background: var(--green-100); }
+  .timer i { display: block; height: 100%; width: 100%; background: var(--green-600); transform-origin: right center; }
+
+  /* Not found */
+  .nf-icon { width: 30rem; height: 30rem; border-radius: 50%; background: #fff4dd; display: flex; align-items: center; justify-content: center; margin-bottom: 6rem;
+             box-shadow: 0 0 0 3rem rgba(232,163,23,.12); }
+  .nf-icon svg { width: 15rem; height: 15rem; }
+  .nf-title { font-size: 8rem; font-weight: 900; color: var(--ink); }
+  .nf-text { margin-top: 2.4rem; font-size: 4.6rem; font-weight: 700; color: var(--muted); line-height: 1.5; }
+  .nf-code { margin-top: 5rem; font-size: 3.6rem; color: var(--muted); letter-spacing: .3em; font-weight: 700; }
+
+  /* ---------- Footer ---------- */
+  footer {
+    position: relative; z-index: 2;
+    background: var(--green-800); color: var(--white);
+    height: 13rem; display: flex; align-items: center;
+    border-top-left-radius: 6rem; border-top-right-radius: 6rem;
+    overflow: hidden;
+  }
+  .clock {
+    flex: none; height: 100%; padding: 0 5rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--green-900);
+  }
+  .clock .t { font-size: 5rem; font-weight: 800; line-height: 1; }
+  .clock .d { font-size: 2.3rem; font-weight: 700; opacity: .7; margin-top: .8rem; }
+  .ticker { flex: 1; overflow: hidden; position: relative; height: 100%; }
+  .ticker-track { position: absolute; top: 0; right: 0; height: 100%; display: flex; align-items: center; white-space: nowrap; will-change: transform; }
+  .ticker-track span { font-size: 4rem; font-weight: 700; padding-left: 4rem; display: inline-flex; align-items: center; }
+  .ticker-track span::after { content: '✦'; color: #9ed39a; margin-right: 4rem; font-size: 3rem; }
+  .status { position: absolute; left: 1.6rem; bottom: 1.4rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #7ddc7a; z-index: 3; }
+  .status.off { background: var(--amber); }
+  .badge-demo { position: absolute; top: 2rem; left: 2rem; z-index: 5; background: var(--amber); color: #3b2a00; font-weight: 800; font-size: 2.6rem; padding: .8rem 2.4rem; border-radius: 3rem; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame">
+    <img class="watermark" src="logo-icon.png" alt="">
+    <span id="demoBadge" class="badge-demo hidden">وضع تجريبي</span>
+
+    <header>
+      <img src="logo-full.png" alt="Kojak Market">
+      <div class="store-sub" id="storeName">كوجك ماركت</div>
+    </header>
+
+    <main>
+      <!-- Idle -->
+      <section class="view show" id="vIdle">
+        <div class="scan-art">
+          <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+          <div class="scan-card"><div class="bars" id="bars"></div></div>
+          <div class="laser"></div>
+        </div>
+        <h1 class="idle-title" id="welcomeTitle">اعرف السعر بثانية</h1>
+        <p class="idle-text" id="welcomeText">قرّب باركود المنتج من القارئ</p>
+        <div class="pulse-hint"><span></span><span></span><span></span></div>
+      </section>
+
+      <!-- Result -->
+      <section class="view" id="vResult">
+        <div class="result-card">
+          <div class="chip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            <span>سعر المنتج</span>
+          </div>
+          <div class="p-name-wrap"><h2 class="p-name" id="pName"></h2></div>
+          <div class="price-box">
+            <div class="price-label">السعر</div>
+            <div class="price-row">
+              <span class="price num" id="pPrice">0</span>
+              <span class="currency" id="pCurrency">ل.س</span>
+            </div>
+            <div class="old-price hidden" id="pOld"></div>
+          </div>
+          <div class="barcode-line num" id="pCode"></div>
+          <div class="timer"><i id="timerBar"></i></div>
+        </div>
+      </section>
+
+      <!-- Not found -->
+      <section class="view" id="vNotFound">
+        <div class="nf-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e8a317" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M11 8v3.5M11 14h.01"/></svg>
+        </div>
+        <h2 class="nf-title">المنتج غير موجود</h2>
+        <p class="nf-text">يرجى مراجعة الكاشير<br>لمعرفة السعر</p>
+        <div class="nf-code num" id="nfCode"></div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="clock"><div class="t num" id="clockT">00:00</div><div class="d num" id="clockD"></div></div>
+      <div class="ticker"><div class="ticker-track" id="ticker"></div></div>
+      <i class="status" id="status"></i>
+    </footer>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var CFG = window.KOJAK_CONFIG || {};
+  var qs = new URLSearchParams(location.search);
+  var API = qs.get('api') || CFG.API_URL || '';
+  var POLL = Math.max(15, Number(CFG.POLL_SECONDS) || 45) * 1000;
+  var CACHE_KEY = 'kojak_pc_data_v1';
+
+  var DEFAULTS = {
+    storeName: 'كوجك ماركت', welcomeTitle: 'اعرف السعر بثانية', welcomeText: 'قرّب باركود المنتج من القارئ',
+    messages: 'أهلاً وسهلاً بكم في كوجك ماركت\nأسعارنا محدّثة يومياً', resultSeconds: '8', rotation: '0',
+    currency: 'ل.س', decimals: 'auto', showOld: 'false', oldFactor: '100', oldLabel: 'بالليرة القديمة'
+  };
+
+  var DEMO = [
+    ['6281000000017', 'ميلكا غرين 126غ', 18.5, '1001'],
+    ['6281000000024', 'بيسكوف لوتس كريم 154غ', 12, '1035'],
+    ['6281000000031', 'كيندر بوينو شوكلا', 9.75, '1045'],
+    ['6281000000048', 'نوتيلا ظرف 15 غ', 3.25, '1050'],
+    ['6281000000055', 'زيت دوار الشمس عافية 1.5 لتر', 145, '2001']
+  ];
+
+  var state = { version: null, settings: extend({}, DEFAULTS), index: {}, count: 0, demo: false };
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $('stage');
+
+  function extend(a, b) { for (var k in b) if (Object.prototype.hasOwnProperty.call(b, k)) a[k] = b[k]; return a; }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  /* ---------- Layout & rotation ---------- */
+  function layout() {
+    var W = window.innerWidth, H = window.innerHeight;
+    var rot = Number(qs.get('rotate') || state.settings.rotation || 0);
+    rot = ((rot % 360) + 360) % 360;
+    var sw = W, sh = H, t = '';
+    if (rot === 90) { sw = H; sh = W; t = 'translate(' + W + 'px,0) rotate(90deg)'; }
+    else if (rot === 270) { sw = H; sh = W; t = 'translate(0,' + H + 'px) rotate(-90deg)'; }
+    else if (rot === 180) { t = 'translate(' + W + 'px,' + H + 'px) rotate(180deg)'; }
+    stage.style.width = sw + 'px';
+    stage.style.height = sh + 'px';
+    stage.style.transform = t;
+    var rem = Math.min(sw / 100, sh / 177.78);
+    document.documentElement.style.fontSize = rem + 'px';
+    fitResult();
+  }
+  window.addEventListener('resize', layout);
+
+  /* ---------- Barcode art ---------- */
+  (function bars() {
+    var pattern = [3,1,1,2,1,3,2,1,1,1,3,1,2,2,1,1,3,1,1,2,1,1,3,2,1,1];
+    var html = '';
+    for (var i = 0; i < pattern.length; i++) html += '<i style="width:' + (pattern[i] * 0.6) + 'rem"></i>';
+    $('bars').innerHTML = html;
+  })();
+
+  /* ---------- Numbers ---------- */
+  function toLatin(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
+  function cleanCode(s) { return toLatin(s).replace(/\s+/g, '').replace(/\.0+$/, ''); }
+  function fmt(n) {
+    var d = state.settings.decimals;
+    var opts = d === 'auto' || d === '' || d == null
+      ? { minimumFractionDigits: 0, maximumFractionDigits: 2 }
+      : { minimumFractionDigits: Number(d), maximumFractionDigits: Number(d) };
+    try { return new Intl.NumberFormat('en-US', opts).format(Number(n) || 0); }
+    catch (e) { return String(n); }
+  }
+
+  /* ---------- Data ---------- */
+  function buildIndex(rows) {
+    var idx = {};
+    function put(k, p) {
+      if (!k) return;
+      if (!idx[k]) idx[k] = p;
+      var nz = k.replace(/^0+/, '');
+      if (nz && !idx[nz]) idx[nz] = p;
+    }
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var p = { barcode: cleanCode(r[0]), name: r[1], price: r[2], code: cleanCode(r[3]) };
+      put(p.barcode, p);
+    }
+    // item codes second, so a real barcode always wins
+    for (var j = 0; j < rows.length; j++) {
+      var c = cleanCode(rows[j][3]);
+      if (c && !idx[c]) idx[c] = { barcode: cleanCode(rows[j][0]), name: rows[j][1], price: rows[j][2], code: c };
+    }
+    state.index = idx;
+    state.count = rows.length;
+  }
+
+  function apply(data, fromCache) {
+    state.version = data.version;
+    state.settings = extend(extend({}, DEFAULTS), data.settings || {});
+    buildIndex(data.products || []);
+    renderSettings();
+    if (!fromCache) store(CACHE_KEY, JSON.stringify(data));
+  }
+
+  function renderSettings() {
+    var s = state.settings;
+    $('storeName').textContent = s.storeName;
+    $('welcomeTitle').textContent = s.welcomeTitle;
+    $('welcomeText').textContent = s.welcomeText;
+    $('pCurrency').textContent = s.currency;
+    renderTicker(String(s.messages || '').split(/\n+/).filter(function (x) { return x.trim(); }));
+    layout();
+  }
+
+  function api(params) {
+    var u = API + (API.indexOf('?') > -1 ? '&' : '?') + params + '&_=' + Date.now();
+    return fetch(u, { cache: 'no-store', redirect: 'follow' }).then(function (r) { return r.json(); });
+  }
+
+  function setOnline(ok) { $('status').className = 'status' + (ok ? '' : ' off'); }
+
+  function loadAll() {
+    return api('action=data').then(function (d) {
+      if (!d || !d.ok) throw new Error(d && d.error);
+      apply(d, false); setOnline(true);
+    }).catch(function () { setOnline(false); });
+  }
+
+  function poll() {
+    if (!API) return;
+    api('action=version').then(function (d) {
+      setOnline(true);
+      if (d && d.ok && d.version !== state.version) return loadAll();
+    }).catch(function () { setOnline(false); });
+  }
+
+  function boot() {
+    var cached = store(CACHE_KEY);
+    if (cached) { try { apply(JSON.parse(cached), true); } catch (e) {} }
+    if (!API) {
+      state.demo = true;
+      $('demoBadge').classList.remove('hidden');
+      apply({ version: 'demo', settings: {}, products: DEMO }, true);
+      return;
+    }
+    if (!cached) renderSettings();
+    loadAll();
+    setInterval(poll, POLL);
+    // pick up new code from GitHub every 6 hours
+    setTimeout(function () { if (navigator.onLine !== false) location.reload(); }, 6 * 3600 * 1000);
+  }
+
+  /* ---------- Ticker ---------- */
+  var tickerAnim = null;
+  function renderTicker(msgs) {
+    var track = $('ticker');
+    if (!msgs.length) msgs = [state.settings.storeName];
+    var html = '';
+    for (var r = 0; r < 4; r++) for (var i = 0; i < msgs.length; i++) html += '<span>' + esc(msgs[i]) + '</span>';
+    track.innerHTML = html;
+    if (tickerAnim) cancelAnimationFrame(tickerAnim);
+    var x = 0, last = 0;
+    function step(t) {
+      if (!last) last = t;
+      var dt = Math.min(64, t - last); last = t;
+      var half = track.scrollWidth / 2;
+      var speed = parseFloat(document.documentElement.style.fontSize || '10') * 9; // px per second
+      x += speed * dt / 1000;
+      if (half > 0 && x >= half) x -= half;
+      track.style.transform = 'translateX(' + x + 'px)';
+      tickerAnim = requestAnimationFrame(step);
+    }
+    tickerAnim = requestAnimationFrame(step);
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ---------- Clock ---------- */
+  function tick() {
+    var d = new Date();
+    var h = d.getHours(), m = d.getMinutes();
+    var h12 = h % 12 || 12;
+    $('clockT').textContent = h12 + ':' + (m < 10 ? '0' : '') + m;
+    $('clockD').textContent = (d.getDate()) + ' / ' + (d.getMonth() + 1) + ' / ' + d.getFullYear();
+  }
+  tick(); setInterval(tick, 10000);
+
+  /* ---------- Views ---------- */
+  var backTimer = null;
+  function show(id) {
+    var ids = ['vIdle', 'vResult', 'vNotFound'];
+    for (var i = 0; i < ids.length; i++) $(ids[i]).classList.toggle('show', ids[i] === id);
+  }
+  function goIdleAfter(sec) {
+    clearTimeout(backTimer);
+    backTimer = setTimeout(function () { show('vIdle'); }, sec * 1000);
+  }
+
+  function fitText(el, maxPx, minPx, box) {
+    var size = maxPx;
+    el.style.fontSize = size + 'px';
+    var guard = 0;
+    while (guard++ < 60 && size > minPx && (el.scrollHeight > box.clientHeight + 2 || el.scrollWidth > box.clientWidth + 2)) {
+      size *= 0.93;
+      el.style.fontSize = size + 'px';
+    }
+  }
+  function fitResult() {
+    var rem = parseFloat(document.documentElement.style.fontSize || '10');
+    var name = $('pName');
+    if (name.textContent) fitText(name, 8.6 * rem, 4.2 * rem, name.parentNode);
+    var price = $('pPrice'), row = price.parentNode;
+    price.style.fontSize = 19 * rem + 'px';
+    var guard = 0, size = 19 * rem;
+    while (guard++ < 60 && row.scrollWidth > row.clientWidth + 2 && size > 7 * rem) {
+      size *= 0.93; price.style.fontSize = size + 'px';
+    }
+  }
+
+  function showProduct(p, scanned) {
+    var s = state.settings;
+    $('pName').textContent = p.name || '—';
+    $('pPrice').textContent = fmt(p.price);
+    $('pCode').textContent = p.barcode || scanned;
+    var old = $('pOld');
+    if (String(s.showOld) === 'true') {
+      var f = Number(s.oldFactor) || 100;
+      old.innerHTML = esc(s.oldLabel) + ': <span class="num">' + fmt(Math.round(Number(p.price) * f)) + '</span> ' + esc(s.currency);
+      old.classList.remove('hidden');
+    } else old.classList.add('hidden');
+
+    show('vResult');
+    fitResult();
+
+    var sec = Math.max(3, Number(s.resultSeconds) || 8);
+    var bar = $('timerBar');
+    bar.style.transition = 'none';
+    bar.style.transform = 'scaleX(1)';
+    void bar.offsetWidth;
+    bar.style.transition = 'transform ' + sec + 's linear';
+    bar.style.transform = 'scaleX(0)';
+    goIdleAfter(sec);
+  }
+
+  function showNotFound(code) {
+    $('nfCode').textContent = code;
+    show('vNotFound');
+    goIdleAfter(6);
+  }
+
+  function lookup(raw) {
+    var code = cleanCode(raw);
+    if (!code) return;
+    var p = state.index[code] || state.index[code.replace(/^0+/, '')];
+    // UPC-A (12) vs EAN-13 with a leading 0
+    if (!p && code.length === 12) p = state.index['0' + code];
+    if (p) showProduct(p, code); else showNotFound(code);
+  }
+
+  /* ---------- Scanner input (USB / Bluetooth keyboard-wedge) ---------- */
+  var buf = '', lastKey = 0;
+  function keyChar(e) {
+    var c = e.code || '';
+    var m = /^(?:Digit|Numpad)(\d)$/.exec(c);
+    if (m) return m[1];
+    m = /^Key([A-Z])$/.exec(c);
+    if (m) return m[1];
+    if (e.key && e.key.length === 1) return toLatin(e.key);
+    return '';
+  }
+  document.addEventListener('keydown', function (e) {
+    var now = Date.now();
+    if (e.key === 'Enter' || e.key === 'Tab' || e.code === 'NumpadEnter' || e.keyCode === 13) {
+      e.preventDefault();
+      if (buf.length >= 3) lookup(buf);
+      buf = '';
+      return;
+    }
+    var ch = keyChar(e);
+    if (!ch) return;
+    e.preventDefault();
+    if (now - lastKey > 300) buf = '';   // a new scan
+    lastKey = now;
+    buf += ch;
+    clearTimeout(keyChar.t);
+    // scanners without an Enter suffix
+    keyChar.t = setTimeout(function () { if (buf.length >= 6) { lookup(buf); buf = ''; } }, 250);
+  }, true);
+
+  // Fully Kiosk / browsers: keep focus on the page
+  window.addEventListener('blur', function () { setTimeout(function () { window.focus(); }, 200); });
+
+  // offline caching
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+
+  // test hook: index.html?test=6281000000017
+  layout();
+  boot();
+  if (qs.get('test')) setTimeout(function () { lookup(qs.get('test')); }, 600);
+})();
+</script>
+</body>
+</html>

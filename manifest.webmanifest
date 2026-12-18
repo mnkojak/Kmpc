@@ -1,0 +1,11 @@
+{
+  "name": "Kojak Market Price Checker",
+  "short_name": "Kojak Prices",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "index.html",
+  "display": "fullscreen",
+  "background_color": "#f3f8f1",
+  "theme_color": "#1d5c2e",
+  "icons": [{ "src": "logo-icon.png", "sizes": "460x380", "type": "image/png" }]
+}
