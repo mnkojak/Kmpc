@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d5c2e">
+<meta name="robots" content="noindex">
+<title>لوحة التحكم | فاحص أسعار كوجك ماركت</title>
+<link rel="icon" href="logo-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --g900: #123d1f; --g800: #1d5c2e; --g700: #22703a; --g600: #3a9142; --g100: #e6f1e4; --g50: #f3f8f1;
+    --ink: #17261b; --muted: #66756a; --line: #dfe8dc; --card: #ffffff; --bg: #f3f6f1;
+    --red: #c8372d; --red-bg: #fdecea; --amber: #b87a00; --amber-bg: #fff5dc;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Cairo', Tahoma, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.6; min-height: 100vh; }
+  .num, input.num { font-family: 'Montserrat', Arial, sans-serif; direction: ltr; unicode-bidi: isolate; font-variant-numeric: lining-nums tabular-nums; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+
+  /* Top bar */
+  .top { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+  .top-in { max-width: 1080px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { height: 38px; }
+  .brand b { font-size: 16px; font-weight: 800; color: var(--g800); display: block; line-height: 1.2; }
+  .brand small { color: var(--muted); font-size: 12px; font-weight: 600; }
+  .conn { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .conn i { width: 9px; height: 9px; border-radius: 50%; background: #c4ccc6; }
+  .conn.ok i { background: #3fbf5a; box-shadow: 0 0 0 4px rgba(63,191,90,.15); }
+
+  /* Tabs */
+  .tabs { max-width: 1080px; margin: 0 auto; padding: 0 16px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { border: 0; background: none; padding: 12px 16px 10px; font-weight: 800; color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+  .tab svg { width: 18px; height: 18px; }
+  .tab.on { color: var(--g800); border-color: var(--g600); }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin-bottom: 16px; }
+  .card h2 { font-size: 19px; font-weight: 900; margin-bottom: 4px; }
+  .card .sub { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 200px; }
+
+  .btn { border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform .08s, background .2s; min-height: 46px; }
+  .btn:active { transform: scale(.98); }
+  .btn svg { width: 18px; height: 18px; }
+  .btn-primary { background: var(--g700); color: #fff; }
+  .btn-primary:hover { background: var(--g800); }
+  .btn-primary:disabled { background: #9db8a3; cursor: default; }
+  .btn-ghost { background: var(--g100); color: var(--g800); }
+  .btn-ghost:hover { background: #d7eAd3; }
+  .btn-danger { background: var(--red-bg); color: var(--red); }
+  .btn-block { width: 100%; }
+
+  label.f { display: block; font-weight: 800; font-size: 14px; margin-bottom: 6px; }
+  .hint { color: var(--muted); font-size: 12.5px; font-weight: 600; margin-top: 4px; }
+  input.in, select.in, textarea.in { width: 100%; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 11px 14px; min-height: 46px; outline: none; transition: border .2s, box-shadow .2s; }
+  input.in:focus, select.in:focus, textarea.in:focus { border-color: var(--g600); box-shadow: 0 0 0 4px rgba(58,145,66,.12); }
+  textarea.in { min-height: 110px; resize: vertical; }
+  .field { margin-bottom: 16px; }
+
+  /* Login */
+  .login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(1200px 600px at 80% -10%, #dff0dc, transparent), var(--bg); }
+  .login .card { width: 100%; max-width: 420px; padding: 34px 28px; text-align: center; box-shadow: 0 20px 60px rgba(18,61,31,.10); }
+  .login img { width: 230px; margin: 0 auto 14px; display: block; }
+  .login h1 { font-size: 22px; font-weight: 900; margin-bottom: 4px; }
+  .login p { color: var(--muted); margin-bottom: 22px; }
+  .login .field { text-align: right; }
+
+  /* Drop zone */
+  .drop { display: block; border: 2px dashed #b9d3b4; background: var(--g50); border-radius: var(--radius); padding: 34px 20px; text-align: center; cursor: pointer; transition: background .2s, border-color .2s; }
+  .drop:hover, .drop.over { background: var(--g100); border-color: var(--g600); }
+  .drop svg { width: 46px; height: 46px; color: var(--g600); margin-bottom: 8px; }
+  .drop b { display: block; font-size: 17px; font-weight: 900; }
+  .drop span { color: var(--muted); font-size: 14px; }
+
+  .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .fchip { display: inline-flex; align-items: center; gap: 8px; background: var(--g100); color: var(--g800); font-weight: 800; font-size: 13px; padding: 7px 14px; border-radius: 30px; }
+  .fchip.warn { background: var(--amber-bg); color: #6b4a00; }
+  .steps { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .step { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: var(--muted); background: #f0f3ef; padding: 6px 12px 6px 14px; border-radius: 30px; }
+  .step i { width: 22px; height: 22px; border-radius: 50%; background: #d4ddd2; color: #fff; font-style: normal; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+  .step.on { color: var(--g800); background: var(--g100); }
+  .step.on i { background: var(--g600); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0; }
+  .stat { background: var(--g50); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .stat small { display: block; color: var(--muted); font-weight: 700; font-size: 12.5px; }
+  .stat b { font-size: 24px; font-weight: 800; }
+  .stat.warn { background: var(--amber-bg); border-color: #f1dfaa; }
+  .stat.warn b { color: var(--amber); }
+
+  .tbl-wrap { border: 1px solid var(--line); border-radius: 14px; overflow: auto; max-height: 420px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { position: sticky; top: 0; background: #f6f9f5; text-align: right; font-weight: 800; color: var(--muted); font-size: 12.5px; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid #eef2ed; vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td.p { font-weight: 800; color: var(--g800); white-space: nowrap; }
+  td.c { color: var(--muted); white-space: nowrap; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: var(--g50); }
+  .bad td { background: #fffaf0; }
+
+  .search { position: relative; margin-bottom: 14px; }
+  .search svg { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--muted); }
+  .search input { padding-right: 44px; }
+
+  /* Rotation picker */
+  .rot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .rot label { border: 2px solid var(--line); border-radius: 14px; padding: 12px 6px; text-align: center; cursor: pointer; font-weight: 800; font-size: 13px; transition: border .2s, background .2s; }
+  .rot input { display: none; }
+  .rot .tv { width: 56px; height: 34px; margin: 0 auto 8px; border: 3px solid var(--ink); border-radius: 5px; position: relative; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; }
+  .rot .tv span { display: inline-block; }
+  .rot input:checked + div { color: var(--g800); }
+  .rot label.on { border-color: var(--g600); background: var(--g50); }
+
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--g50); border-radius: 14px; border: 1px solid var(--line); }
+  .switch b { font-weight: 800; }
+  .tg { position: relative; width: 50px; height: 28px; flex: none; }
+  .tg input { opacity: 0; width: 0; height: 0; }
+  .tg span { position: absolute; inset: 0; background: #c9d3c7; border-radius: 30px; transition: .2s; cursor: pointer; }
+  .tg span::after { content: ''; position: absolute; width: 22px; height: 22px; top: 3px; right: 3px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .tg input:checked + span { background: var(--g600); }
+  .tg input:checked + span::after { right: 25px; }
+
+  .linkbox { display: flex; gap: 8px; align-items: stretch; }
+  .linkbox input { flex: 1; }
+
+  /* Modal */
+  .modal { position: fixed; inset: 0; background: rgba(10,30,15,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; padding: 0; }
+  .modal .card { width: 100%; max-width: 520px; border-radius: 22px 22px 0 0; margin: 0; animation: up .25s ease; max-height: 92vh; overflow: auto; }
+  @media (min-width: 640px) { .modal { align-items: center; padding: 20px; } .modal .card { border-radius: 22px; } }
+  @keyframes up { from { transform: translateY(30px); opacity: 0; } }
+
+  /* Toast */
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px); background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 14px; font-weight: 700; z-index: 99; transition: transform .3s; max-width: 90vw; text-align: center; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.err { background: var(--red); }
+
+  .progress { height: 6px; background: var(--g100); border-radius: 6px; overflow: hidden; margin-top: 12px; }
+  .progress i { display: block; height: 100%; width: 40%; background: var(--g600); border-radius: 6px; animation: load 1.1s infinite ease-in-out; }
+  @keyframes load { 0% { transform: translateX(160%); } 100% { transform: translateX(-260%); } }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-weight: 700; }
+  .note { background: var(--amber-bg); color: #6b4a00; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 13.5px; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div class="login" id="loginView">
+  <div class="card">
+    <img src="logo-full.png" alt="Kojak Market">
+    <h1>لوحة تحكم فاحص الأسعار</h1>
+    <p>أي تعديل هون بيوصل لكل الشاشات تلقائياً</p>
+    <div class="field" id="apiField">
+      <label class="f">رابط الخادم (Apps Script)</label>
+      <input class="in num" id="apiInput" placeholder="https://script.google.com/macros/s/.../exec">
+      <div class="hint">الأفضل تحطه بملف config.js مرة وحدة</div>
+    </div>
+    <div class="field">
+      <label class="f">كلمة السر</label>
+      <input class="in" id="pwInput" type="password" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary btn-block" id="loginBtn">دخول</button>
+    <div class="progress hidden" id="loginProg"><i></i></div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appView" class="hidden">
+  <div class="top">
+    <div class="top-in">
+      <div class="brand">
+        <img src="logo-icon.png" alt="">
+        <div><b>فاحص الأسعار</b><small>لوحة التحكم</small></div>
+      </div>
+      <span class="conn ok" id="conn"><i></i><span id="connText">متصل</span></span>
+    </div>
+    <nav class="tabs">
+      <button class="tab on" data-tab="upload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>رفع الأسعار</button>
+      <button class="tab" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>المواد</button>
+      <button class="tab" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>إعدادات الشاشة</button>
+      <button class="tab" data-tab="screens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>الشاشات</button>
+    </nav>
+  </div>
+
+  <div class="wrap">
+
+    <!-- ===== Upload ===== -->
+    <section data-pane="upload">
+      <div class="card">
+        <h2>رفع ملف الأسعار</h2>
+        <p class="sub">ارفع <b>ملفين سوا</b> من الأمين: "لائحة أسعار المواد" (Excel) للأسعار، وملف المواد (XML) للباركود. أو ملف Excel واحد فيه الباركود والسعر. الأسعار القديمة بتتبدّل بالكامل.</p>
+        <div class="steps">
+          <span class="step on" id="st1"><i>1</i>اختيار الملف</span>
+          <span class="step" id="st2"><i>2</i>مطابقة الأعمدة</span>
+          <span class="step" id="st3"><i>3</i>النشر</span>
+        </div>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept=".xlsx,.xls,.csv,.ods,.xml" multiple hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13l2 2 4-4"/></svg>
+          <b id="dropTitle">اسحب الملفات لهون أو اكبس للاختيار</b>
+          <span id="dropSub">Excel للأسعار + XML للباركود</span>
+        </label>
+        <div class="files" id="fileChips"></div>
+      </div>
+
+      <div class="card hidden" id="mapCard">
+        <h2>مطابقة الأعمدة</h2>
+        <p class="sub">تعرّفت على الأعمدة تلقائياً، تأكد منها قبل النشر.</p>
+        <div class="row">
+          <div class="field"><label class="f">ورقة العمل</label><select class="in" id="mSheet"></select></div>
+          <div class="field"><label class="f">صف العناوين</label><select class="in" id="mHeader"></select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label class="f">الباركود</label><select class="in" id="mBarcode"></select></div>
+          <div class="field"><label class="f">اسم المادة</label><select class="in" id="mName"></select></div>
+          <div class="field"><label class="f">سعر المبيع</label><select class="in" id="mPrice"></select></div>
+          <div class="field"><label class="f">رمز المادة <small style="color:var(--muted)">(اختياري)</small></label><select class="in" id="mCode"></select></div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+        <div class="tbl-wrap"><table><thead><tr><th>الباركود</th><th>اسم المادة</th><th>السعر</th><th>الرمز</th></tr></thead><tbody id="preview"></tbody></table></div>
+        <div class="note hidden" id="noBarcodeNote">ما في عمود باركود بهالملف. ارفع معه ملف المواد XML من الأمين (ملف ← استيراد وتصدير ← تصدير إلى ملف) مشان ينضاف الباركود.</div>
+        <div style="margin-top:18px" class="row">
+          <button class="btn btn-primary" id="publishBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
+            نشر على كل الشاشات
+          </button>
+          <button class="btn btn-ghost" id="resetUpload">ملف تاني</button>
+        </div>
+        <div class="progress hidden" id="pubProg"><i></i></div>
+      </div>
+    </section>
+
+    <!-- ===== Items ===== -->
+    <section data-pane="items" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div><h2>المواد</h2><p class="sub" id="itemsSub">عدّل سعر مادة وحدة بدون ما ترفع الملف كله</p></div>
+          <button class="btn btn-primary" id="addItem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>إضافة مادة</button>
+        </div>
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input class="in" id="q" placeholder="ابحث بالاسم أو الباركود أو الرمز">
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>اسم المادة</th><th>السعر</th><th>الباركود</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ===== Settings ===== -->
+    <section data-pane="settings" class="hidden">
+      <div class="card">
+        <h2>اتجاه الشاشة</h2>
+        <p class="sub">إذا التلفزيون معلّق عمودي وعم يعرض بالعرض، اختار الدوران اللي بيخلي الشعار فوق.</p>
+        <div class="rot" id="rot">
+          <label><input type="radio" name="rot" value="0"><div><div class="tv"><span>↑</span></div>بدون</div></label>
+          <label><input type="radio" name="rot" value="90"><div><div class="tv"><span style="transform:rotate(90deg)">↑</span></div>٩٠° يمين</div></label>
+          <label><input type="radio" name="rot" value="270"><div><div class="tv"><span style="transform:rotate(-90deg)">↑</span></div>٩٠° يسار</div></label>
+          <label><input type="radio" name="rot" value="180"><div><div class="tv"><span style="transform:rotate(180deg)">↑</span></div>مقلوب</div></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>النصوص</h2>
+        <p class="sub">اللي بيطلع عالشاشة وهي ناطرة الزبون</p>
+        <div class="field"><label class="f">اسم المحل (تحت الشعار)</label><input class="in" id="sStore"></div>
+        <div class="row">
+          <div class="field"><label class="f">العنوان الكبير</label><input class="in" id="sTitle"></div>
+          <div class="field"><label class="f">النص تحت العنوان</label><input class="in" id="sText"></div>
+        </div>
+        <div class="field"><label class="f">الشريط المتحرك</label><textarea class="in" id="sMessages"></textarea><div class="hint">كل سطر رسالة لحالها: عروض، أوقات الدوام، رقم التوصيل…</div></div>
+      </div>
+
+      <div class="card">
+        <h2>السعر</h2>
+        <p class="sub">شكل السعر عالشاشة</p>
+        <div class="row">
+          <div class="field"><label class="f">العملة</label><input class="in" id="sCurrency"></div>
+          <div class="field"><label class="f">الفواصل العشرية</label>
+            <select class="in" id="sDecimals"><option value="auto">تلقائي</option><option value="0">بدون كسور</option><option value="2">رقمين بعد الفاصلة</option></select></div>
+          <div class="field"><label class="f">مدة عرض السعر (ثانية)</label><input class="in num" id="sSeconds" type="number" min="3" max="60"></div>
+        </div>
+        <div class="switch">
+          <div><b>إظهار السعر بالليرة القديمة كمان</b><div class="hint">بيضرب السعر بالرقم اللي تحت</div></div>
+          <label class="tg"><input type="checkbox" id="sShowOld"><span></span></label>
+        </div>
+        <div class="row" style="margin-top:12px" id="oldRow">
+          <div class="field"><label class="f">نسبة التحويل</label><input class="in num" id="sOldFactor" type="number"></div>
+          <div class="field"><label class="f">النص قبل السعر القديم</label><input class="in" id="sOldLabel"></div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="saveSettings">حفظ ونشر على كل الشاشات</button>
+    </section>
+
+    <!-- ===== Screens ===== -->
+    <section data-pane="screens" class="hidden">
+      <div class="card">
+        <h2>الحالة</h2>
+        <p class="sub">الشاشات بتتأكد من التحديثات كل دقيقة تقريباً</p>
+        <div class="stats">
+          <div class="stat"><small>عدد المواد</small><b class="num" id="iCount">0</b></div>
+          <div class="stat"><small>آخر تحديث</small><b class="num" id="iUpdated" style="font-size:16px">—</b></div>
+        </div>
+        <div class="row">
+          <button class="btn btn-ghost" id="refreshScreens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>تحديث كل الشاشات الآن</button>
+          <a class="btn btn-ghost" id="sheetLink" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>فتح جدول Google</a>
+        </div>
+      </div>
+      <div class="card">
+        <h2>رابط الشاشة</h2>
+        <p class="sub">هاد الرابط اللي بتحطه بـ Fully Kiosk عالتلفزيون</p>
+        <div class="linkbox"><input class="in num" id="screenUrl" readonly><button class="btn btn-ghost" id="copyUrl">نسخ</button></div>
+        <div class="row" style="margin-top:12px">
+          <a class="btn btn-ghost" id="openScreen" target="_blank" rel="noopener">فتح الشاشة</a>
+          <button class="btn btn-danger" id="logout">تسجيل خروج</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Edit modal -->
+<div class="modal hidden" id="modal">
+  <div class="card">
+    <h2 id="mTitle">تعديل مادة</h2>
+    <p class="sub">التعديل بيوصل للشاشات خلال دقيقة</p>
+    <div class="field"><label class="f">اسم المادة</label><input class="in" id="eName"></div>
+    <div class="row">
+      <div class="field"><label class="f">السعر</label><input class="in num" id="ePrice" inputmode="decimal"></div>
+      <div class="field"><label class="f">الباركود</label><input class="in num" id="eBarcode" inputmode="numeric"></div>
+    </div>
+    <div class="field"><label class="f">رمز المادة</label><input class="in num" id="eCode"></div>
+    <div class="row">
+      <button class="btn btn-primary" id="eSave">حفظ</button>
+      <button class="btn btn-ghost" id="eCancel">إلغاء</button>
+      <button class="btn btn-danger" id="eDelete">حذف</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var CFG = window.KOJAK_CONFIG || {};
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  var API = CFG.API_URL || ls('kojak_admin_api') || '';
+  var PW = ls('kojak_admin_pw') || '';
+  var products = [];      // [barcode, name, price, code]
+  var settings = {};
+  var info = {};
+
+  /* ---------- utils ---------- */
+  function toLatin(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
+  function cleanCode(v) {
+    if (typeof v === 'number') return isFinite(v) ? String(Math.round(v)) : '';
+    return toLatin(v).replace(/\s+/g, '').replace(/\.0+$/, '');
+  }
+  function num(v) {
+    if (typeof v === 'number') return v;
+    var s = toLatin(v).replace(/[,\s\u066C]/g, '').replace('\u066B', '.');
+    var n = parseFloat(s.replace(/[^0-9.\-]/g, ''));
+    return isNaN(n) ? NaN : n;
+  }
+  function fmt(n) { return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(n) || 0); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var toastT;
+  function toast(msg, err) {
+    var t = $('toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : '');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.className = 'toast' + (err ? ' err' : ''); }, 3200);
+  }
+
+  /* ---------- API ---------- */
+  function post(action, extra) {
+    var body = { action: action, password: PW };
+    for (var k in extra) body[k] = extra[k];
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw new Error(d.error === 'wrong password' ? 'كلمة السر غلط' : (d.error || 'خطأ'));
+        if (d.info) setInfo(d.info);
+        setConn(true);
+        return d;
+      })
+      .catch(function (e) {
+        if (e && /Failed to fetch|NetworkError/.test(e.message)) { setConn(false); throw new Error('ما في اتصال بالخادم'); }
+        throw e;
+      });
+  }
+  function getData() {
+    return fetch(API + (API.indexOf('?') > -1 ? '&' : '?') + 'action=data&_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d.ok) { products = d.products || []; settings = d.settings || {}; renderItems(); fillSettings(); } return d; });
+  }
+  function setConn(ok) { $('conn').className = 'conn' + (ok ? ' ok' : ''); $('connText').textContent = ok ? 'متصل' : 'غير متصل'; }
+  function setInfo(i) {
+    info = i || {};
+    if (i.settings) settings = i.settings;
+    $('iCount').textContent = fmt(i.count || 0);
+    $('iUpdated').textContent = i.version ? new Date(Number(i.version)).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+    if (i.sheetUrl) $('sheetLink').href = i.sheetUrl;
+    $('itemsSub').textContent = 'عدد المواد: ' + fmt(i.count || products.length);
+  }
+
+  /* ---------- Login ---------- */
+  if (CFG.API_URL) $('apiField').classList.add('hidden'); else $('apiInput').value = API;
+  function doLogin(silent) {
+    if (!CFG.API_URL) API = $('apiInput').value.trim() || API;
+    if (!silent) PW = $('pwInput').value;
+    if (!API) { toast('حط رابط الخادم أول', true); return; }
+    if (!PW) { if (!silent) toast('اكتب كلمة السر', true); return; }
+    $('loginProg').classList.remove('hidden'); $('loginBtn').disabled = true;
+    post('login', {}).then(function () {
+      ls('kojak_admin_pw', PW); if (!CFG.API_URL) ls('kojak_admin_api', API);
+      $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
+      fillSettings(); getData();
+      var base = location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '');
+      $('screenUrl').value = base + 'index.html'; $('openScreen').href = base + 'index.html';
+    }).catch(function (e) {
+      if (!silent) toast(e.message, true);
+      ls('kojak_admin_pw', null);
+    }).then(function () { $('loginProg').classList.add('hidden'); $('loginBtn').disabled = false; });
+  }
+  $('loginBtn').onclick = function () { doLogin(false); };
+  $('pwInput').onkeydown = function (e) { if (e.key === 'Enter') doLogin(false); };
+  if (API && PW) doLogin(true);
+  $('logout').onclick = function () { ls('kojak_admin_pw', null); location.reload(); };
+
+  /* ---------- Tabs ---------- */
+  var tabs = document.querySelectorAll('.tab');
+  for (var i = 0; i < tabs.length; i++) tabs[i].onclick = function () {
+    var t = this.getAttribute('data-tab');
+    for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle('on', tabs[j] === this);
+    var panes = document.querySelectorAll('[data-pane]');
+    for (var k = 0; k < panes.length; k++) panes[k].classList.toggle('hidden', panes[k].getAttribute('data-pane') !== t);
+  };
+
+  /* ---------- Upload & mapping ---------- */
+  var wb = null, grid = [], rawGrid = [];
+  var KEYS = {
+    barcode: ['باركود', 'barcode', 'bar code', 'الباركود'],
+    code:    ['رمز', 'كود', 'code', 'رقم المادة'],
+    price:   ['مفرق', 'المفرق', 'مبيع', 'المبيع', 'سعر', 'price', 'الافرادي', 'إفرادي'],
+    name:    ['اسم', 'الاسم', 'المادة', 'name', 'item', 'البيان', 'الصنف']
+  };
+  function hit(cell, list) { var c = String(cell || '').toLowerCase(); for (var i = 0; i < list.length; i++) if (c.indexOf(list[i]) > -1) return true; return false; }
+
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { readFiles(e.dataTransfer.files); });
+  $('file').onchange = function () { readFiles(this.files); };
+  $('resetUpload').onclick = function () { $('mapCard').classList.add('hidden'); $('file').value = ''; wb = null; xmlMap = null; xmlName = ''; excelName = ''; renderChips(); steps(1); };
+
+  function steps(n) { for (var i = 1; i <= 3; i++) $('st' + i).classList.toggle('on', i <= n); }
+
+  /* Al-Amin XML (ملف ← استيراد وتصدير ← تصدير إلى ملف): name → {code, barcodes} */
+  var xmlMap = null, xmlName = '', excelName = '';
+  function readFiles(list) {
+    var files = Array.prototype.slice.call(list || []);
+    files.forEach(function (f) {
+      if (/\.xml$/i.test(f.name)) readXml(f); else readFile(f);
+    });
+  }
+  function xmlTag(b, k) { var m = new RegExp('<' + k + '>([\\s\\S]*?)</' + k + '>').exec(b); return m ? m[1].trim() : ''; }
+  function normName(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function readXml(f) {
+    var r = new FileReader();
+    r.onload = function (e) {
+      var s = e.target.result, byGuid = {}, map = {}, count = 0, m;
+      var reM = /<M>([\s\S]*?)<\/M>/g;
+      while ((m = reM.exec(s))) {
+        var b = m[1], name = normName(xmlTag(b, 'MatName'));
+        if (!name) continue;
+        var item = { code: cleanCode(xmlTag(b, 'MatCode')), barcodes: [] };
+        var bc = cleanCode(xmlTag(b, 'MatBarCode'));
+        if (bc) item.barcodes.push(bc);
+        byGuid[xmlTag(b, 'mptr').toLowerCase()] = item;
+        map[name] = item; count++;
+      }
+      var reX = /<ExBarcode>([\s\S]*?)<\/ExBarcode>/g;
+      while ((m = reX.exec(s))) {
+        var x = m[1];
+        if (String(xmlTag(x, 'MatUnit')).charAt(0) !== '1') continue; // only the single-piece unit
+        var it = byGuid[xmlTag(x, 'MatGuid').toLowerCase()], ebc = cleanCode(xmlTag(x, 'BarCode'));
+        if (it && ebc && it.barcodes.indexOf(ebc) < 0) it.barcodes.push(ebc);
+      }
+      if (!count) { toast('ملف XML ما فيه مواد. صدّر بطاقات المواد من الأمين', true); return; }
+      xmlMap = map; xmlName = f.name + ' · ' + fmt(count) + ' مادة';
+      renderChips();
+      if (wb) buildPreview(); else toast('تمام، هلق ارفع ملف لائحة الأسعار (Excel)');
+    };
+    r.readAsText(f, 'utf-8');
+  }
+  function renderChips() {
+    var h = '';
+    if (excelName) h += '<span class="fchip">📊 ' + esc(excelName) + '</span>';
+    if (xmlName) h += '<span class="fchip">🏷️ ' + esc(xmlName) + '</span>';
+    if (xmlName && !excelName) h += '<span class="fchip warn">ناقص ملف الأسعار (Excel)</span>';
+    $('fileChips').innerHTML = h;
+  }
+
+  function readFile(f) {
+    if (!window.XLSX) { toast('ما قدر يحمّل قارئ الإكسل، تأكد من النت', true); return; }
+    var r = new FileReader();
+    r.onload = function (e) {
+      try {
+        wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: false });
+      } catch (err) { toast('ما قدرت أقرأ الملف', true); return; }
+      excelName = f.name; renderChips();
+      var sel = $('mSheet'); sel.innerHTML = '';
+      wb.SheetNames.forEach(function (n, i) { sel.add(new Option(n, i)); });
+      // choose the sheet with most rows
+      var best = 0, bestN = -1;
+      wb.SheetNames.forEach(function (n, i) { var rng = wb.Sheets[n]['!ref'] ? XLSX.utils.decode_range(wb.Sheets[n]['!ref']) : null; var c = rng ? rng.e.r : 0; if (c > bestN) { bestN = c; best = i; } });
+      sel.value = best;
+      loadSheet(best);
+    };
+    r.readAsArrayBuffer(f);
+  }
+  window.__kojakLoadWorkbook = function (w) { wb = w; var sel = $('mSheet'); sel.innerHTML = ''; wb.SheetNames.forEach(function (n, i) { sel.add(new Option(n, i)); }); loadSheet(0); };
+
+  $('mSheet').onchange = function () { loadSheet(Number(this.value)); };
+
+  function loadSheet(i) {
+    var ws = wb.Sheets[wb.SheetNames[i]];
+    rawGrid = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: false });
+    grid = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: false });
+    // header row = the one with most keyword hits in first 40 rows
+    var hdr = 0, bestScore = -1;
+    for (var r = 0; r < Math.min(40, grid.length); r++) {
+      var score = 0, row = grid[r];
+      for (var c = 0; c < row.length; c++) for (var k in KEYS) if (hit(row[c], KEYS[k])) { score++; break; }
+      if (score > bestScore) { bestScore = score; hdr = r; }
+    }
+    var hs = $('mHeader'); hs.innerHTML = '';
+    for (var r2 = 0; r2 < Math.min(40, grid.length); r2++) hs.add(new Option('صف ' + (r2 + 1) + ': ' + grid[r2].filter(Boolean).slice(0, 4).join(' | '), r2));
+    hs.value = hdr;
+    setHeader(hdr, true);
+    $('mapCard').classList.remove('hidden'); steps(2);
+    $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('mHeader').onchange = function () { setHeader(Number(this.value), true); };
+
+  function setHeader(h, auto) {
+    var head = grid[h] || [];
+    var width = 0; for (var r = h; r < Math.min(grid.length, h + 50); r++) width = Math.max(width, grid[r].length);
+    ['mBarcode', 'mName', 'mPrice', 'mCode'].forEach(function (id) {
+      var s = $(id); s.innerHTML = '';
+      s.add(new Option('— لا يوجد —', '-1'));
+      for (var c = 0; c < width; c++) s.add(new Option((head[c] ? head[c] : 'عمود ' + (c + 1)), c));
+    });
+    if (auto) {
+      var used = {};
+      function pick(key, avoid) {
+        for (var c = 0; c < head.length; c++) {
+          if (used[c]) continue;
+          if (hit(head[c], KEYS[key]) && !(avoid && hit(head[c], KEYS[avoid]))) { used[c] = 1; return c; }
+        }
+        return -1;
+      }
+      var b = pick('barcode');
+      var code = pick('code', 'barcode');
+      // prefer retail price columns first
+      var p = -1;
+      ['مفرق', 'مبيع', 'سعر', 'price'].some(function (w) {
+        for (var c = 0; c < head.length; c++) if (!used[c] && String(head[c]).indexOf(w) > -1) { p = c; used[c] = 1; return true; }
+        return false;
+      });
+      var n = pick('name');
+      $('mBarcode').value = b; $('mCode').value = code; $('mPrice').value = p; $('mName').value = n;
+    }
+    buildPreview();
+  }
+  ['mBarcode', 'mName', 'mPrice', 'mCode'].forEach(function (id) { $(id).onchange = buildPreview; });
+
+  var mapped = [];
+  function buildPreview() {
+    var h = Number($('mHeader').value);
+    var cb = Number($('mBarcode').value), cn = Number($('mName').value), cp = Number($('mPrice').value), cc = Number($('mCode').value);
+    mapped = [];
+    var noPrice = 0, noCode = 0, dup = 0, seen = {}, fromXml = 0;
+    for (var r = h + 1; r < grid.length; r++) {
+      var raw = rawGrid[r] || [], txt = grid[r] || [];
+      var barcode = cb > -1 ? cleanCode(typeof raw[cb] === 'number' ? raw[cb] : txt[cb]) : '';
+      var code = cc > -1 ? cleanCode(typeof raw[cc] === 'number' ? raw[cc] : txt[cc]) : '';
+      var name = cn > -1 ? String(txt[cn] || '').trim() : '';
+      var price = cp > -1 ? num(typeof raw[cp] === 'number' ? raw[cp] : txt[cp]) : NaN;
+      if (!barcode && !code && !name) continue;
+      // skip repeated header rows inside long reports
+      if (hit(name, ['اسم المادة']) && isNaN(price)) continue;
+      var list = barcode ? [barcode] : [];
+      if (!barcode && xmlMap) {
+        var xi = xmlMap[normName(name)];
+        if (xi) { list = xi.barcodes.slice(); if (!code) code = xi.code; if (list.length) fromXml++; }
+      }
+      if (!list.length && !code) { noCode++; continue; }
+      if (!list.length) list = [''];
+      var p = isNaN(price) ? 0 : Math.round(price * 100) / 100;
+      if (!(p > 0)) noPrice++;
+      for (var li = 0; li < list.length; li++) {
+        var key = list[li] || ('#' + code);
+        if (seen[key]) { dup++; continue; }
+        seen[key] = 1;
+        mapped.push([list[li], name, p, code]);
+      }
+    }
+    $('stats').innerHTML =
+      '<div class="stat"><small>مواد جاهزة</small><b class="num">' + fmt(mapped.length) + '</b></div>' +
+      '<div class="stat' + (noPrice ? ' warn' : '') + '"><small>بدون سعر</small><b class="num">' + fmt(noPrice) + '</b></div>' +
+      '<div class="stat' + (noCode ? ' warn' : '') + '"><small>بدون باركود أو رمز</small><b class="num">' + fmt(noCode) + '</b></div>' +
+      '<div class="stat' + (dup ? ' warn' : '') + '"><small>مكرر</small><b class="num">' + fmt(dup) + '</b></div>' +
+      (xmlMap ? '<div class="stat"><small>باركود من ملف XML</small><b class="num">' + fmt(fromXml) + '</b></div>' : '');
+    var html = '';
+    for (var i = 0; i < Math.min(12, mapped.length); i++) {
+      var m = mapped[i];
+      html += '<tr' + (m[2] > 0 ? '' : ' class="bad"') + '><td class="c num">' + esc(m[0] || '—') + '</td><td>' + esc(m[1]) + '</td><td class="p num">' + fmt(m[2]) + '</td><td class="c num">' + esc(m[3] || '—') + '</td></tr>';
+    }
+    $('preview').innerHTML = html || '<tr><td colspan="4" class="empty">ما في مواد، تأكد من الأعمدة وصف العناوين</td></tr>';
+    $('noBarcodeNote').classList.toggle('hidden', cb > -1 || !!xmlMap);
+    $('publishBtn').disabled = !mapped.length;
+  }
+
+  $('publishBtn').onclick = function () {
+    if (!mapped.length) return;
+    if (!confirm('رح تتبدّل كل الأسعار بالشاشات بـ ' + fmt(mapped.length) + ' مادة. متأكد؟')) return;
+    var btn = this; btn.disabled = true; $('pubProg').classList.remove('hidden'); steps(3);
+    post('replaceProducts', { rows: mapped }).then(function (d) {
+      toast('تم النشر: ' + fmt(d.count) + ' مادة ✓');
+      getData();
+    }).catch(function (e) { toast(e.message, true); steps(2); })
+      .then(function () { btn.disabled = false; $('pubProg').classList.add('hidden'); });
+  };
+
+  /* ---------- Items ---------- */
+  var qT;
+  $('q').oninput = function () { clearTimeout(qT); qT = setTimeout(renderItems, 150); };
+  function renderItems() {
+    var q = toLatin($('q').value.trim()).toLowerCase();
+    var out = [], max = 80;
+    for (var i = 0; i < products.length && out.length < max; i++) {
+      var p = products[i];
+      if (!q || String(p[1]).toLowerCase().indexOf(q) > -1 || String(p[0]).indexOf(q) > -1 || String(p[3]).indexOf(q) > -1) out.push(i);
+    }
+    var html = out.map(function (i) {
+      var p = products[i];
+      return '<tr class="click" data-i="' + i + '"><td>' + esc(p[1]) + '</td><td class="p num">' + fmt(p[2]) + '</td><td class="c num">' + esc(p[0] || p[3]) + '</td></tr>';
+    }).join('');
+    $('itemsBody').innerHTML = html || '<tr><td colspan="3" class="empty">' + (products.length ? 'ما في نتائج' : 'ما في مواد لسا، ارفع ملف الأسعار أول') + '</td></tr>';
+    var rows = $('itemsBody').querySelectorAll('tr.click');
+    for (var r = 0; r < rows.length; r++) rows[r].onclick = function () { openEdit(Number(this.getAttribute('data-i'))); };
+  }
+
+  var editing = -1;
+  function openEdit(i) {
+    editing = i;
+    var p = i > -1 ? products[i] : ['', '', '', ''];
+    $('mTitle').textContent = i > -1 ? 'تعديل مادة' : 'إضافة مادة';
+    $('eName').value = p[1]; $('ePrice').value = p[2]; $('eBarcode').value = p[0]; $('eCode').value = p[3] || '';
+    $('eDelete').classList.toggle('hidden', i < 0);
+    $('modal').classList.remove('hidden');
+    setTimeout(function () { $(i > -1 ? 'ePrice' : 'eName').focus(); }, 50);
+  }
+  $('addItem').onclick = function () { openEdit(-1); };
+  $('eCancel').onclick = function () { $('modal').classList.add('hidden'); };
+  $('modal').onclick = function (e) { if (e.target === this) this.classList.add('hidden'); };
+  $('eSave').onclick = function () {
+    var prod = { barcode: cleanCode($('eBarcode').value), name: $('eName').value.trim(), price: num($('ePrice').value), code: cleanCode($('eCode').value) };
+    if (!prod.barcode) { toast('الباركود مطلوب', true); return; }
+    if (isNaN(prod.price)) { toast('السعر غير صحيح', true); return; }
+    var orig = editing > -1 ? products[editing][0] : prod.barcode;
+    var btn = this; btn.disabled = true;
+    post('upsertProduct', { product: prod, originalBarcode: orig }).then(function () {
+      var row = [prod.barcode, prod.name, prod.price, prod.code];
+      if (editing > -1) products[editing] = row; else products.unshift(row);
+      renderItems(); $('modal').classList.add('hidden'); toast('تم الحفظ ✓');
+    }).catch(function (e) { toast(e.message, true); }).then(function () { btn.disabled = false; });
+  };
+  $('eDelete').onclick = function () {
+    if (editing < 0 || !confirm('حذف هالمادة من الشاشات؟')) return;
+    post('deleteProduct', { barcode: products[editing][0] }).then(function () {
+      products.splice(editing, 1); renderItems(); $('modal').classList.add('hidden'); toast('تم الحذف');
+    }).catch(function (e) { toast(e.message, true); });
+  };
+
+  /* ---------- Settings ---------- */
+  var rotLabels = document.querySelectorAll('#rot label');
+  function markRot() { for (var i = 0; i < rotLabels.length; i++) rotLabels[i].classList.toggle('on', rotLabels[i].querySelector('input').checked); }
+  for (var i2 = 0; i2 < rotLabels.length; i2++) rotLabels[i2].querySelector('input').onchange = markRot;
+  $('sShowOld').onchange = function () { $('oldRow').classList.toggle('hidden', !this.checked); };
+
+  function fillSettings() {
+    var s = settings || {};
+    var r = String(s.rotation || '0');
+    var radios = document.querySelectorAll('#rot input');
+    for (var i = 0; i < radios.length; i++) radios[i].checked = radios[i].value === r;
+    markRot();
+    $('sStore').value = s.storeName || '';
+    $('sTitle').value = s.welcomeTitle || '';
+    $('sText').value = s.welcomeText || '';
+    $('sMessages').value = s.messages || '';
+    $('sCurrency').value = s.currency || 'ل.س';
+    $('sDecimals').value = s.decimals || 'auto';
+    $('sSeconds').value = s.resultSeconds || 8;
+    $('sShowOld').checked = String(s.showOld) === 'true';
+    $('oldRow').classList.toggle('hidden', !$('sShowOld').checked);
+    $('sOldFactor').value = s.oldFactor || 100;
+    $('sOldLabel').value = s.oldLabel || '';
+  }
+  $('saveSettings').onclick = function () {
+    var checked = document.querySelector('#rot input:checked');
+    var s = {
+      rotation: checked ? checked.value : '0',
+      storeName: $('sStore').value.trim(), welcomeTitle: $('sTitle').value.trim(), welcomeText: $('sText').value.trim(),
+      messages: $('sMessages').value.trim(), currency: $('sCurrency').value.trim(), decimals: $('sDecimals').value,
+      resultSeconds: String(Math.max(3, Number($('sSeconds').value) || 8)),
+      showOld: $('sShowOld').checked ? 'true' : 'false', oldFactor: String(Number($('sOldFactor').value) || 100), oldLabel: $('sOldLabel').value.trim()
+    };
+    var btn = this; btn.disabled = true;
+    post('saveSettings', { settings: s }).then(function (d) { settings = d.settings; toast('تم الحفظ، الشاشات رح تتحدّث خلال دقيقة ✓'); })
+      .catch(function (e) { toast(e.message, true); }).then(function () { btn.disabled = false; });
+  };
+
+  /* ---------- Screens ---------- */
+  $('refreshScreens').onclick = function () { post('refreshScreens', {}).then(function () { toast('تم، الشاشات رح تتحدّث خلال دقيقة'); }).catch(function (e) { toast(e.message, true); }); };
+  $('copyUrl').onclick = function () { var i = $('screenUrl'); i.select(); try { navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); } toast('تم النسخ'); };
+})();
+</script>
+</body>
+</html>
