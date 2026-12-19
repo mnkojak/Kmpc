@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#123d1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="فاحص الأسعار">
+<title>فاحص الأسعار | كوجك ماركت</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="logo-icon.png">
+<link rel="manifest" href="scan.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --g900: #0f3219; --g800: #1d5c2e; --g700: #22703a; --g600: #3a9142; --g300: #9ed39a; --g100: #e6f1e4;
+    --ink: #17261b; --muted: #6b7a6e; --amber: #e8a317; --bg: #0b1f10;
+    --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: #fff; font-family: 'Cairo', -apple-system, Tahoma, sans-serif; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+  .num { font-family: 'Montserrat', -apple-system, Arial, sans-serif; direction: ltr; unicode-bidi: isolate; font-variant-numeric: lining-nums tabular-nums; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  .app { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; }
+
+  /* ---------- Camera ---------- */
+  .cam { position: relative; flex: 0 0 auto; height: 46vh; min-height: 260px; overflow: hidden; background: #000; }
+  .cam video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cam::after { /* soft fade into the sheet */
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 60px;
+    background: linear-gradient(to bottom, transparent, rgba(11,31,16,.85)); pointer-events: none;
+  }
+  .topbar {
+    position: absolute; z-index: 3; top: 0; left: 0; right: 0;
+    padding: calc(var(--st) + 10px) 14px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: linear-gradient(to bottom, rgba(0,0,0,.55), transparent);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .logo { width: 38px; height: 38px; border-radius: 11px; background: #fff; display: flex; align-items: center; justify-content: center; }
+  .brand .logo img { width: 30px; }
+  .brand b { display: block; font-size: 16px; font-weight: 900; line-height: 1.15; }
+  .brand small { font-size: 11.5px; font-weight: 700; opacity: .8; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #7ddc7a; display: inline-block; }
+  .dot.off { background: var(--amber); }
+  .icon-btn { width: 42px; height: 42px; border-radius: 14px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: inline-flex; align-items: center; justify-content: center; }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .icon-btn.on { background: #ffd54a; color: #3b2a00; }
+
+  .frame { position: absolute; z-index: 2; left: 50%; top: 54%; width: 74%; max-width: 340px; height: 38%; transform: translate(-50%, -50%); pointer-events: none; }
+  .frame i { position: absolute; width: 34px; height: 34px; border: 4px solid #fff; }
+  .frame i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 16px; }
+  .frame i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 16px; }
+  .frame i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 16px; }
+  .frame i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 16px; }
+  .laser { position: absolute; left: 6%; right: 6%; top: 50%; height: 3px; border-radius: 3px; background: #ff4747; box-shadow: 0 0 14px 3px rgba(255,71,71,.6); animation: sweep 2s ease-in-out infinite; }
+  @keyframes sweep { 0%,100% { top: 18%; } 50% { top: 82%; } }
+  .frame.hit i { border-color: var(--g300); }
+  .frame.hit .laser { background: var(--g300); box-shadow: 0 0 16px 4px rgba(158,211,154,.7); animation-play-state: paused; }
+
+  .cam-msg { position: absolute; z-index: 3; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; gap: 14px; background: #06140a; }
+  .cam-msg b { font-size: 18px; font-weight: 900; }
+  .cam-msg span { font-size: 14px; opacity: .75; line-height: 1.6; }
+  .cam-msg .btn { margin-top: 6px; }
+
+  /* ---------- Sheet ---------- */
+  .sheet {
+    position: relative; z-index: 4; flex: 1; min-height: 0;
+    margin-top: -26px; border-radius: 28px 28px 0 0;
+    background: #f4f8f2; color: var(--ink);
+    display: flex; flex-direction: column;
+    padding: 16px 16px calc(var(--sb) + 12px);
+  }
+  .search { position: relative; display: flex; gap: 8px; }
+  .search input {
+    flex: 1; min-width: 0; height: 48px; border-radius: 16px; border: 1.5px solid #dfe8dc; background: #fff;
+    padding: 0 44px 0 14px; font: inherit; font-weight: 700; font-size: 15px; color: var(--ink); outline: none;
+    -webkit-user-select: text; user-select: text;
+  }
+  .search input:focus { border-color: var(--g600); box-shadow: 0 0 0 4px rgba(58,145,66,.12); }
+  .search .s-ic { position: absolute; right: 14px; top: 14px; width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
+  .suggest { position: absolute; z-index: 10; top: 54px; left: 0; right: 0; background: #fff; border-radius: 16px; box-shadow: 0 14px 40px rgba(0,0,0,.18); max-height: 46vh; overflow: auto; }
+  .suggest button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; text-align: right; border-bottom: 1px solid #eef2ed; }
+  .suggest button:last-child { border-bottom: 0; }
+  .suggest .n { font-weight: 800; font-size: 14.5px; }
+  .suggest .p { font-weight: 800; color: var(--g800); white-space: nowrap; font-size: 14px; }
+
+  .card { margin-top: 14px; border-radius: 24px; background: #fff; box-shadow: 0 10px 30px rgba(18,61,31,.08); overflow: hidden; flex: none; }
+  .card.pop { animation: pop .35s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes pop { from { transform: scale(.96); opacity: .4; } to { transform: none; opacity: 1; } }
+
+  .idle { padding: 22px 18px; display: flex; align-items: center; gap: 14px; }
+  .idle .ic { flex: none; width: 54px; height: 54px; border-radius: 18px; background: var(--g100); color: var(--g700); display: flex; align-items: center; justify-content: center; }
+  .idle .ic svg { width: 28px; height: 28px; }
+  .idle b { display: block; font-size: 17px; font-weight: 900; }
+  .idle span { font-size: 13.5px; color: var(--muted); font-weight: 700; }
+
+  .res { padding: 18px 18px 0; }
+  .res .name { font-size: 20px; font-weight: 900; line-height: 1.4; }
+  .res .code { margin-top: 4px; font-size: 12.5px; color: var(--muted); font-weight: 700; letter-spacing: .12em; }
+  .price-box { margin: 14px -18px 0; padding: 16px 18px 18px; background: linear-gradient(150deg, var(--g700), var(--g900)); color: #fff; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .price-box .lbl { font-size: 13px; font-weight: 700; opacity: .85; }
+  .price-row { display: flex; align-items: baseline; gap: 8px; }
+  .price { font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.02em; }
+  .cur { font-size: 17px; font-weight: 800; }
+  .old { margin-top: 6px; font-size: 12.5px; font-weight: 700; opacity: .85; }
+
+  .nf { padding: 20px 18px; display: flex; align-items: center; gap: 14px; }
+  .nf .ic { flex: none; width: 54px; height: 54px; border-radius: 18px; background: #fff4dd; color: var(--amber); display: flex; align-items: center; justify-content: center; }
+  .nf .ic svg { width: 28px; height: 28px; }
+  .nf b { display: block; font-size: 17px; font-weight: 900; }
+  .nf span { font-size: 13px; color: var(--muted); font-weight: 700; }
+
+  .hist-h { margin: 18px 4px 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; color: var(--muted); }
+  .hist-h button { font-size: 12.5px; color: var(--g700); font-weight: 800; }
+  .hist { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px; }
+  .hist button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; margin-bottom: 8px; background: #fff; border-radius: 16px; text-align: right; }
+  .hist .n { font-weight: 800; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist .p { font-weight: 800; font-size: 14px; color: var(--g800); white-space: nowrap; }
+  .empty { text-align: center; color: var(--muted); font-size: 13px; font-weight: 700; padding: 14px; }
+
+  .btn { height: 46px; padding: 0 20px; border-radius: 14px; background: var(--g600); color: #fff; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .demo { position: absolute; z-index: 5; bottom: 40px; left: 14px; background: var(--amber); color: #3b2a00; font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 20px; }
+
+  .install { position: fixed; z-index: 50; left: 12px; right: 12px; bottom: calc(var(--sb) + 12px); background: #fff; color: var(--ink); border-radius: 20px; box-shadow: 0 16px 50px rgba(0,0,0,.35); padding: 14px 16px; display: flex; gap: 12px; align-items: center; }
+  .install img { width: 44px; height: 44px; border-radius: 12px; }
+  .install b { display: block; font-weight: 900; font-size: 14.5px; }
+  .install span { font-size: 12.5px; color: var(--muted); font-weight: 700; line-height: 1.5; }
+  .install .x { margin-right: auto; width: 32px; height: 32px; border-radius: 10px; background: #f0f3ef; flex: none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Camera -->
+  <section class="cam" id="cam">
+    <video id="video" playsinline muted autoplay></video>
+    <div class="frame" id="frame"><i></i><i></i><i></i><i></i><div class="laser"></div></div>
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"><img src="logo-icon.png" alt=""></div>
+        <div><b>فاحص الأسعار</b><small><i class="dot" id="dot"></i><span id="count">جاري التحميل…</span></small></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="icon-btn hidden" id="torch" aria-label="الفلاش">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+        </button>
+        <button class="icon-btn" id="flip" aria-label="تبديل الكاميرا">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3.2l-1.6-2.4A1.4 1.4 0 0 0 14 4h-4a1.4 1.4 0 0 0-1.2.6L7.2 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M9 13.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2"/><path d="M14.5 9.5v2h-2M9.5 16.5v-2h2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="cam-msg hidden" id="camMsg">
+      <b id="camTitle">الكاميرا متوقفة</b>
+      <span id="camText">اسمح للصفحة تستخدم الكاميرا مشان تقرأ الباركود</span>
+      <button class="btn" id="camStart">تشغيل الكاميرا</button>
+    </div>
+    <span class="demo hidden" id="demo">وضع تجريبي</span>
+  </section>
+
+  <!-- Sheet -->
+  <section class="sheet">
+    <div class="search">
+      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="ابحث بالاسم أو اكتب الباركود">
+      <svg class="s-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <div class="suggest hidden" id="suggest"></div>
+    </div>
+
+    <div class="card" id="card">
+      <div class="idle" id="vIdle">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></div>
+        <div><b>وجّه الكاميرا عالباركود</b><span>السعر بيطلع لحاله، بدون ما تكبس شي</span></div>
+      </div>
+
+      <div class="res hidden" id="vRes">
+        <div class="name" id="rName"></div>
+        <div class="code num" id="rCode"></div>
+        <div class="price-box">
+          <div>
+            <div class="lbl">السعر</div>
+            <div class="old hidden" id="rOld"></div>
+          </div>
+          <div class="price-row"><span class="price num" id="rPrice"></span><span class="cur" id="rCur">ل.س</span></div>
+        </div>
+      </div>
+
+      <div class="nf hidden" id="vNf">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v3.5M11 14h.01"/></svg></div>
+        <div><b>المنتج غير موجود</b><span class="num" id="nfCode"></span></div>
+      </div>
+    </div>
+
+    <div class="hist-h"><span>آخر المواد</span><button id="clearHist">مسح</button></div>
+    <div class="hist" id="hist"></div>
+  </section>
+</div>
+
+<div class="install hidden" id="install">
+  <img src="icon-180.png" alt="">
+  <div><b>ثبّته متل التطبيق</b><span id="installText"></span></div>
+  <button class="x" id="installX" aria-label="إغلاق">✕</button>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" defer></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var CFG = window.KOJAK_CONFIG || {};
+  var qs = new URLSearchParams(location.search);
+  var API = qs.get('api') || CFG.API_URL || '';
+  var CACHE_KEY = 'kojak_pc_data_v1';   // shared with the TV screen page
+  var HIST_KEY = 'kojak_scan_hist';
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  var DEFAULTS = { currency: 'ل.س', decimals: 'auto', showOld: 'false', oldFactor: '100', oldLabel: 'بالليرة القديمة' };
+  var DEMO = [
+    ['6281000000017', 'ميلكا غرين 126غ', 18.5, '1001'],
+    ['6281000000024', 'بيسكوف لوتس كريم 154غ', 12, '1035'],
+    ['6281000000031', 'كيندر بوينو شوكلا', 9.75, '1045']
+  ];
+  var state = { version: null, settings: Object.assign({}, DEFAULTS), index: {}, list: [] };
+
+  /* ---------- helpers ---------- */
+  function toLatin(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
+  function cleanCode(s) { return toLatin(s).replace(/\s+/g, '').replace(/\.0+$/, ''); }
+  function fmt(n) {
+    var d = state.settings.decimals;
+    var o = (d === 'auto' || d === '' || d == null) ? { minimumFractionDigits: 0, maximumFractionDigits: 2 } : { minimumFractionDigits: +d, maximumFractionDigits: +d };
+    try { return new Intl.NumberFormat('en-US', o).format(Number(n) || 0); } catch (e) { return String(n); }
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ---------- data ---------- */
+  function buildIndex(rows) {
+    var idx = {}, list = [];
+    function put(k, p) { if (!k) return; if (!idx[k]) idx[k] = p; var nz = k.replace(/^0+/, ''); if (nz && !idx[nz]) idx[nz] = p; }
+    rows.forEach(function (r) { var p = { barcode: cleanCode(r[0]), name: r[1], price: r[2], code: cleanCode(r[3]) }; list.push(p); put(p.barcode, p); });
+    rows.forEach(function (r) { var c = cleanCode(r[3]); if (c && !idx[c]) idx[c] = { barcode: cleanCode(r[0]), name: r[1], price: r[2], code: c }; });
+    state.index = idx; state.list = list;
+    // count unique names for the header
+    var names = {}; list.forEach(function (p) { names[p.name] = 1; });
+    $('count').textContent = new Intl.NumberFormat('en-US').format(Object.keys(names).length) + ' مادة';
+  }
+  function apply(d, fromCache) {
+    state.version = d.version;
+    state.settings = Object.assign({}, DEFAULTS, d.settings || {});
+    $('rCur').textContent = state.settings.currency;
+    buildIndex(d.products || []);
+    if (!fromCache) ls(CACHE_KEY, JSON.stringify(d));
+  }
+  function api(p) {
+    return fetch(API + (API.indexOf('?') > -1 ? '&' : '?') + p + '&_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+  function online(ok) { $('dot').className = 'dot' + (ok ? '' : ' off'); }
+  function loadAll() {
+    return api('action=data').then(function (d) { if (!d || !d.ok) throw 0; apply(d, false); online(true); }).catch(function () { online(false); if (!state.list.length) $('count').textContent = 'ما في اتصال بالنت'; });
+  }
+  function poll() {
+    if (!API || document.hidden) return;
+    api('action=version').then(function (d) { online(true); if (d && d.ok && d.version !== state.version) loadAll(); }).catch(function () { online(false); });
+  }
+
+  /* ---------- lookup & views ---------- */
+  function lookup(raw) {
+    var code = cleanCode(raw);
+    var p = state.index[code] || state.index[code.replace(/^0+/, '')];
+    if (!p && code.length === 12) p = state.index['0' + code];
+    return p || null;
+  }
+  function show(id) { ['vIdle', 'vRes', 'vNf'].forEach(function (v) { $(v).classList.toggle('hidden', v !== id); }); var c = $('card'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+  function showProduct(p, scanned) {
+    var s = state.settings;
+    $('rName').textContent = p.name || '—';
+    $('rCode').textContent = p.barcode || scanned || '';
+    $('rPrice').textContent = fmt(p.price);
+    var old = $('rOld');
+    if (String(s.showOld) === 'true') { old.innerHTML = esc(s.oldLabel) + ': <span class="num">' + fmt(Math.round(Number(p.price) * (Number(s.oldFactor) || 100))) + '</span>'; old.classList.remove('hidden'); }
+    else old.classList.add('hidden');
+    show('vRes');
+    addHist(p);
+  }
+  function handleCode(raw) {
+    var p = lookup(raw);
+    if (p) { showProduct(p, raw); feedback(true); }
+    else { $('nfCode').textContent = cleanCode(raw); show('vNf'); feedback(false); }
+  }
+
+  /* ---------- history ---------- */
+  var hist = [];
+  try { hist = JSON.parse(ls(HIST_KEY) || '[]'); } catch (e) { hist = []; }
+  function addHist(p) {
+    hist = hist.filter(function (h) { return h.b !== p.barcode || h.n !== p.name; });
+    hist.unshift({ b: p.barcode, n: p.name });
+    hist = hist.slice(0, 20);
+    ls(HIST_KEY, JSON.stringify(hist));
+    renderHist();
+  }
+  function renderHist() {
+    if (!hist.length) { $('hist').innerHTML = '<div class="empty">لسا ما قرأت ولا مادة</div>'; return; }
+    $('hist').innerHTML = hist.map(function (h, i) {
+      var p = lookup(h.b) || { name: h.n, price: null };
+      return '<button data-i="' + i + '"><span class="n">' + esc(p.name) + '</span><span class="p num">' + (p.price == null ? '—' : fmt(p.price)) + '</span></button>';
+    }).join('');
+  }
+  $('hist').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var h = hist[+b.getAttribute('data-i')]; var p = h && lookup(h.b);
+    if (p) showProduct(p, h.b);
+  });
+  $('clearHist').onclick = function () { hist = []; ls(HIST_KEY, '[]'); renderHist(); };
+
+  /* ---------- manual search ---------- */
+  var qT;
+  $('q').addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(suggest, 120); });
+  $('q').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); var v = this.value.trim(); if (/^[\d\u0660-\u0669]+$/.test(v)) { handleCode(v); this.value = ''; this.blur(); hideSuggest(); } }
+  });
+  $('q').addEventListener('blur', function () { setTimeout(hideSuggest, 200); });
+  function hideSuggest() { $('suggest').classList.add('hidden'); }
+  function suggest() {
+    var q = toLatin($('q').value.trim()).toLowerCase();
+    if (q.length < 2) { hideSuggest(); return; }
+    var out = [], seen = {};
+    for (var i = 0; i < state.list.length && out.length < 30; i++) {
+      var p = state.list[i];
+      if (seen[p.name]) continue;
+      if (String(p.name).toLowerCase().indexOf(q) > -1 || p.barcode.indexOf(q) > -1 || p.code === q) { out.push(p); seen[p.name] = 1; }
+    }
+    var box = $('suggest');
+    box.innerHTML = out.length ? out.map(function (p, i) { return '<button data-i="' + i + '"><span class="n">' + esc(p.name) + '</span><span class="p num">' + fmt(p.price) + '</span></button>'; }).join('') : '<div class="empty">ما في نتائج</div>';
+    box.classList.remove('hidden');
+    box.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; showProduct(out[+b.getAttribute('data-i')]); $('q').value = ''; $('q').blur(); hideSuggest(); };
+  }
+
+  /* ---------- feedback: beep + vibrate ---------- */
+  var actx = null;
+  function feedback(ok) {
+    try { if (navigator.vibrate) navigator.vibrate(ok ? 40 : [30, 60, 30]); } catch (e) {}
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = ok ? 1250 : 380; o.type = 'sine';
+      g.gain.setValueAtTime(0.0001, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.25, actx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + (ok ? 0.12 : 0.25));
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.3);
+    } catch (e) {}
+    var f = $('frame'); f.classList.add('hit'); setTimeout(function () { f.classList.remove('hit'); }, 600);
+  }
+  document.addEventListener('touchstart', function unlock() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} document.removeEventListener('touchstart', unlock); }, { passive: true });
+
+  /* ---------- camera (stays on inside the page) ---------- */
+  var video = $('video'), stream = null, facing = ls('kojak_cam_facing') || 'environment';
+  var detector = null, zxing = null, loopT = null, running = false;
+  var lastCode = '', lastAt = 0;
+
+  function onDetected(text) {
+    var code = cleanCode(text);
+    var now = Date.now();
+    if (!code || (code === lastCode && now - lastAt < 2500)) return;  // ignore the same item held in view
+    lastCode = code; lastAt = now;
+    handleCode(code);
+  }
+
+  function camMsg(title, text, btn) {
+    $('camTitle').textContent = title; $('camText').textContent = text;
+    $('camStart').classList.toggle('hidden', !btn);
+    $('camMsg').classList.remove('hidden');
+  }
+
+  function startCamera() {
+    stopCamera();
+    $('camMsg').classList.add('hidden');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camMsg('الكاميرا غير مدعومة', 'افتح الصفحة من Safari أو Chrome ومن رابط https', false); return; }
+    var constraints = { audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, advanced: [{ focusMode: 'continuous' }] } };
+    navigator.mediaDevices.getUserMedia(constraints).then(function (s) {
+      stream = s; video.srcObject = s;
+      video.setAttribute('playsinline', ''); video.muted = true;
+      var pl = video.play(); if (pl && pl.catch) pl.catch(function () {});
+      setupTorch();
+      startDecoding();
+    }).catch(function (err) {
+      var denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+      camMsg(denied ? 'ما في إذن للكاميرا' : 'ما قدرت شغّل الكاميرا',
+             denied ? 'من إعدادات المتصفح اسمح للموقع يستخدم الكاميرا، بعدين اكبس تشغيل' : 'سكّر أي تطبيق تاني عم يستخدم الكاميرا وجرّب مرة تانية', true);
+    });
+  }
+  function stopCamera() {
+    running = false; clearTimeout(loopT);
+    if (zxing) { try { zxing.reset(); } catch (e) {} }
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+  }
+
+  function startDecoding() {
+    running = true;
+    var formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'];
+    if ('BarcodeDetector' in window) {
+      // fast native path (Android Chrome)
+      BarcodeDetector.getSupportedFormats().then(function (sup) {
+        detector = new BarcodeDetector({ formats: formats.filter(function (f) { return sup.indexOf(f) > -1; }) });
+        nativeLoop();
+      }).catch(function () { zxingStart(); });
+    } else {
+      zxingStart();   // iPhone & others
+    }
+  }
+  function nativeLoop() {
+    if (!running) return;
+    if (video.readyState >= 2) {
+      detector.detect(video).then(function (codes) {
+        if (codes && codes.length) onDetected(codes[0].rawValue);
+      }).catch(function () {}).then(function () { loopT = setTimeout(nativeLoop, 120); });
+    } else loopT = setTimeout(nativeLoop, 150);
+  }
+  function zxingStart(tries) {
+    tries = tries || 0;
+    if (!window.ZXing) { if (tries < 60) loopT = setTimeout(function () { zxingStart(tries + 1); }, 250); else camMsg('ما تحمّل قارئ الباركود', 'تأكد من النت وافتح الصفحة من جديد', true); return; }
+    var Z = window.ZXing;
+    var hints = new Map();
+    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.ITF, Z.BarcodeFormat.QR_CODE]);
+    hints.set(Z.DecodeHintType.TRY_HARDER, true);
+    zxing = new Z.BrowserMultiFormatReader(hints, 150);
+    // decode continuously from the stream we already opened, so the camera never restarts
+    var cb = function (result) { if (result) onDetected(result.getText()); };
+    if (typeof zxing.decodeFromStream === 'function') {
+      zxing.decodeFromStream(stream, video, cb).catch(function () {});
+    } else if (typeof zxing.decodeFromVideoElementContinuously === 'function') {
+      zxing.decodeFromVideoElementContinuously(video, cb).catch(function () {});
+    }
+  }
+
+  /* torch (Android Chrome) */
+  var torchOn = false;
+  function setupTorch() {
+    var btn = $('torch'); btn.classList.add('hidden'); torchOn = false; btn.classList.remove('on');
+    try {
+      var t = stream.getVideoTracks()[0];
+      var caps = t.getCapabilities ? t.getCapabilities() : {};
+      if (caps.torch) {
+        btn.classList.remove('hidden');
+        btn.onclick = function () { torchOn = !torchOn; t.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(function () {}); btn.classList.toggle('on', torchOn); };
+      }
+    } catch (e) {}
+  }
+  $('flip').onclick = function () { facing = facing === 'environment' ? 'user' : 'environment'; ls('kojak_cam_facing', facing); startCamera(); };
+  $('camStart').onclick = startCamera;
+
+  // pause camera when the app is in the background, resume when you come back
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopCamera(); else { startCamera(); poll(); }
+  });
+
+  /* ---------- install hint ---------- */
+  (function () {
+    var standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    if (standalone || ls('kojak_install_hint') === 'no') return;
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    $('installText').textContent = ios
+      ? 'اكبس زر المشاركة ⬆️ بعدين "إضافة إلى الشاشة الرئيسية"'
+      : 'من قائمة المتصفح ⋮ اختار "إضافة إلى الشاشة الرئيسية"';
+    setTimeout(function () { $('install').classList.remove('hidden'); }, 2500);
+    $('installX').onclick = function () { $('install').classList.add('hidden'); ls('kojak_install_hint', 'no'); };
+  })();
+
+  /* ---------- boot ---------- */
+  var cached = ls(CACHE_KEY);
+  if (cached) { try { apply(JSON.parse(cached), true); } catch (e) {} }
+  if (!API) { $('demo').classList.remove('hidden'); apply({ version: 'demo', settings: {}, products: DEMO }, true); }
+  else { loadAll(); setInterval(poll, 60000); }
+  renderHist();
+  if (qs.get('test')) setTimeout(function () { handleCode(qs.get('test')); }, 400);
+  startCamera();
+})();
+</script>
+</body>
+</html>

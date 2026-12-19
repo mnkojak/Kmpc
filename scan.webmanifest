@@ -1,0 +1,16 @@
+{
+  "name": "فاحص الأسعار - كوجك ماركت",
+  "short_name": "فاحص الأسعار",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "scan.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1f10",
+  "theme_color": "#123d1f",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
